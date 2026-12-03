@@ -17,7 +17,7 @@ fn main() {
 
     println!(
         "Top three = {:?}\nLast three = {:?}",
-        c.iter().take(3).map(|x| x.val).product::<usize>(),
+        c[..3].iter().map(|x| x.val).product::<usize>(),
         c[c.len() - 3..].iter().map(|x| x.val).product::<usize>()
     );
 }
