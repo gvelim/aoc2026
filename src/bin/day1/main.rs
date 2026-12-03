@@ -1,30 +1,11 @@
-use std::{
-    collections::{BinaryHeap, HashMap},
-    num::ParseIntError,
-};
+use std::collections::{BinaryHeap, HashMap};
 
-#[derive(Debug, PartialEq)]
-struct Pair {
-    val: u8,
-    key: u8,
-}
-
-impl PartialOrd for Pair {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        match self.val.partial_cmp(&other.val) {
-            Some(core::cmp::Ordering::Equal) => {}
-            ord => return ord,
-        }
-        self.key.partial_cmp(&other.key)
-    }
-}
-
-fn main() -> Result<(), ParseIntError> {
+fn main() {
     let values =
         std::fs::read_to_string("src/bin/day1/sample.txt").expect("Ops: File cannot be found");
 
-    let array = values.lines().map(|x| u8::from_str_radix(x, 10)).fold(
-        HashMap::<u8, u8>::new(),
+    let hmap = values.lines().map(|x| usize::from_str_radix(x, 10)).fold(
+        HashMap::<usize, usize>::new(),
         |mut a, b| {
             let val = b.expect("msg");
             let _ = a.entry(val).and_modify(|x| *x += 1).or_default();
@@ -32,5 +13,38 @@ fn main() -> Result<(), ParseIntError> {
         },
     );
 
-    Ok(())
+    let c = BinaryHeap::from_iter(hmap.into_iter().map(Pair::from)).into_sorted_vec();
+
+    println!(
+        "{:?} = {:?}",
+        c,
+        c.iter().take(3).map(|x| x.val).product::<usize>()
+    );
+}
+
+#[derive(Debug, Eq, PartialEq)]
+struct Pair {
+    val: usize,
+    frq: usize,
+}
+
+impl From<(usize, usize)> for Pair {
+    fn from(value: (usize, usize)) -> Self {
+        Pair {
+            val: value.0,
+            frq: value.1,
+        }
+    }
+}
+
+impl PartialOrd for Pair {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        other.frq.partial_cmp(&self.frq)
+    }
+}
+
+impl Ord for Pair {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        other.frq.cmp(&self.frq)
+    }
 }
