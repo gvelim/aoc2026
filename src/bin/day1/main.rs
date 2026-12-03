@@ -2,7 +2,7 @@ use std::collections::{BinaryHeap, HashMap};
 
 fn main() {
     let values =
-        std::fs::read_to_string("src/bin/day1/sample.txt").expect("Ops: File cannot be found");
+        std::fs::read_to_string("src/bin/day1/input.txt").expect("Ops: File cannot be found");
 
     let hmap = values.lines().map(|x| usize::from_str_radix(x, 10)).fold(
         HashMap::<usize, usize>::new(),
@@ -16,9 +16,9 @@ fn main() {
     let c = BinaryHeap::from_iter(hmap.into_iter().map(Pair::from)).into_sorted_vec();
 
     println!(
-        "{:?} = {:?}",
-        c,
-        c.iter().take(3).map(|x| x.val).product::<usize>()
+        "Top three = {:?}\nLast three = {:?}",
+        c.iter().take(3).map(|x| x.val).product::<usize>(),
+        c[c.len() - 3..].iter().map(|x| x.val).product::<usize>()
     );
 }
 
