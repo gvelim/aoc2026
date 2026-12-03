@@ -13,12 +13,12 @@ fn main() {
         },
     );
 
-    let c = BinaryHeap::from_iter(hmap.into_iter().map(Pair::from)).into_sorted_vec();
+    let vp = BinaryHeap::from_iter(hmap.into_iter().map(Pair::from)).into_sorted_vec();
 
     println!(
         "Top three = {:?}\nLast three = {:?}",
-        c[..3].iter().map(|x| x.val).product::<usize>(),
-        c[c.len() - 3..].iter().map(|x| x.val).product::<usize>()
+        vp[..3].iter().map(|x| x.val).product::<usize>(),
+        vp[vp.len() - 3..].iter().map(|x| x.val).product::<usize>()
     );
 }
 
