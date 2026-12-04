@@ -21,7 +21,12 @@
 // abs(2-1) = 1
 // abs(0-1) = 1
 
-use std::{char, rc::Rc};
+use std::{
+    char,
+    collections::{BinaryHeap, HashMap},
+    iter::repeat,
+    rc::Rc,
+};
 
 fn main() {
     let pgm = "ggrrogvobgovroggbvrbgvogbbbgrbrbrbrbgoorggborbvbgggvrrbvovgboggbbororgrbovgbrrorrobrrobvrvrrgrbbbbrggorbrrggggrgobrvrgrggrorggrrgrrggrrrogorrrrrbobrrobrorvrovggvgobbrgrbogbrvrgobbbbrrgovrrbgrvvgvbggrrrrgbvggogorbrvrrobbrrrgvggogrogbboorrbbrbbbrgrrbrgorborrbvrrbrvbrrborbbrrvrrbbobrvbbgbrovrggogrrgbgvoobrbbrgborbgrvvgrrogrvgbobvvbvbgrgrggrobororooorrogrbgbobrvorgbroobbovrrrrbvrbbbbgrbrrrrogrgboobbbrrborgbboobgroorgorbrggogorvbbrgggvbrbvvbrbvrbbggbggrrrgorrgrooggbobbbovrgborgrbrobrogbbbbrrovggvbrbrovbbrggvrvbvrbbgrovrgggbbvoooggggggbobboorobrbvgrgroovoobrvgrrorgboorovbobbvobrgrobrrrrbgrgrbrbobbbrrovrvoogbvgrorvggogbrgrgvbvgobggrbgrbogrbobobgrggrrrgborggoobbovrgbobbvororbgggrbgbbbbobobborovbrbbbvgrrgobrorbbrboggvbbgbrbogvogorvrvrgovgrggrrvvgrggbgbborbrborbrbggogrbrgbgbvbbgorrrbovbbgogrgrroborborvgbrrgvggbrbgrgbbrrrroggbvobrbrgobgrrgvggrborrrvrgobrrgobvggvbobgbrrbgoogobgvobbrbovobgorrgbbgbbgrrrvbvbgrovgrrbovovgrrgogrvboroorvrbrbrorbgrrbrrobbovgvrrborrgvbbroorggvoggrgbrbggrgbbvggrgrgrbvoogrgrbrvgbvbovbgborrr";
@@ -82,15 +87,39 @@ impl Robot {
     }
 }
 
-trait SortProgram {
-    fn sorted_program(self) -> Self;
+trait ProgramOps {
+    fn optimise_programe(self) -> Self;
+    fn frequencies(&self) -> HashMap<char, usize>;
 }
 
-impl SortProgram for Rc<str> {
-    fn sorted_program(self) -> Rc<str> {
-        let tmp = self.clone();
+impl ProgramOps for Rc<str> {
+    fn optimise_programe(self) -> Rc<str> {
+        let start = WayPoint::new('r').unwrap();
+        let frq = self.frequencies();
 
-        tmp.into()
+        let mut pgm =
+            frq.into_iter()
+                .fold(Vec::<(char, usize, usize)>::new(), |mut vec, (chr, frq)| {
+                    let (dist, _) = start
+                        .travel(chr)
+                        .expect(&format!("Invalid waypoint: {chr} in '{self}'"));
+                    vec.push((chr, dist, frq));
+                    vec
+                });
+        println!("{:?}", pgm);
+        pgm.sort_by(|a, b| b.1.cmp(&a.1));
+        println!("sorted {:?}", pgm);
+        String::from_iter(
+            pgm.into_iter()
+                .flat_map(|(chr, _, frq)| repeat(chr).take(frq)),
+        )
+        .into()
+    }
+    fn frequencies(&self) -> HashMap<char, usize> {
+        self.chars().fold(HashMap::new(), |mut map, chr| {
+            map.entry(chr).and_modify(|x| *x += 1).or_insert(1usize);
+            map
+        })
     }
 }
 
@@ -107,11 +136,11 @@ mod test {
 
     #[test]
     fn sort_program() {
-        let mut robot = Robot::load_program("rybryb");
+        let mut robot = Robot::load_program("vrvbvg");
 
-        robot.prg = robot.prg.sorted_program();
+        robot.prg = robot.prg.optimise_programe();
 
-        assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), 32usize);
+        assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), 33usize);
     }
 
     #[test]
