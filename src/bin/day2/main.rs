@@ -21,14 +21,16 @@
 // abs(2-1) = 1
 // abs(0-1) = 1
 
-use std::char;
+use std::{char, rc::Rc};
 
 fn main() {
     let pgm = "ggrrogvobgovroggbvrbgvogbbbgrbrbrbrbgoorggborbvbgggvrrbvovgboggbbororgrbovgbrrorrobrrobvrvrrgrbbbbrggorbrrggggrgobrvrgrggrorggrrgrrggrrrogorrrrrbobrrobrorvrovggvgobbrgrbogbrvrgobbbbrrgovrrbgrvvgvbggrrrrgbvggogorbrvrrobbrrrgvggogrogbboorrbbrbbbrgrrbrgorborrbvrrbrvbrrborbbrrvrrbbobrvbbgbrovrggogrrgbgvoobrbbrgborbgrvvgrrogrvgbobvvbvbgrgrggrobororooorrogrbgbobrvorgbroobbovrrrrbvrbbbbgrbrrrrogrgboobbbrrborgbboobgroorgorbrggogorvbbrgggvbrbvvbrbvrbbggbggrrrgorrgrooggbobbbovrgborgrbrobrogbbbbrrovggvbrbrovbbrggvrvbvrbbgrovrgggbbvoooggggggbobboorobrbvgrgroovoobrvgrrorgboorovbobbvobrgrobrrrrbgrgrbrbobbbrrovrvoogbvgrorvggogbrgrgvbvgobggrbgrbogrbobobgrggrrrgborggoobbovrgbobbvororbgggrbgbbbbobobborovbrbbbvgrrgobrorbbrboggvbbgbrbogvogorvrvrgovgrggrrvvgrggbgbborbrborbrbggogrbrgbgbvbbgorrrbovbbgogrgrroborborvgbrrgvggbrbgrgbbrrrroggbvobrbrgobgrrgvggrborrrvrgobrrgobvggvbobgbrrbgoogobgvobbrbovobgorrgbbgbbgrrrvbvbgrovgrrbovovgrrgogrvboroorvrbrbrorbgrrbrrobbovgvrrborrgvbbroorggvoggrgbrbggrgbbvggrgrgrbvoogrgrbrvgbvbovbgborrr";
 
+    let robot = Robot::load_program(pgm);
+
     println!(
         "Total distance travelled: {:?}",
-        WayPoint::new('r').and_then(|wp| Some(travel_distance(pgm, wp)))
+        WayPoint::new('r').and_then(|wp| Some(robot.travel_distance(wp)))
     )
 }
 
@@ -57,13 +59,24 @@ impl WayPoint {
     }
 }
 
-fn travel_distance(pgm: &str, swp: WayPoint) -> usize {
-    pgm.chars()
-        .fold((0usize, swp), |(acc, swp), sc| {
-            let (s, wd) = swp.travel(sc).unwrap();
-            (acc + s, wd)
-        })
-        .0
+struct Robot {
+    prg: Rc<str>,
+}
+
+impl Robot {
+    fn load_program(prg: &str) -> Robot {
+        Robot { prg: prg.into() }
+    }
+
+    fn travel_distance(&self, start: WayPoint) -> usize {
+        self.prg
+            .chars()
+            .fold((0usize, start), |(acc, start), next| {
+                let (distance, dest) = start.travel(next).unwrap();
+                (acc + distance, dest)
+            })
+            .0
+    }
 }
 
 #[cfg(test)]
@@ -80,8 +93,9 @@ mod test {
         ];
 
         for (pgm, out) in pgms {
+            let robot = Robot::load_program(pgm);
             print!("{:?} = ", pgm);
-            assert_eq!(travel_distance(pgm, WayPoint::new('r').unwrap()), out);
+            assert_eq!(robot.travel_distance(WayPoint::new('r').unwrap()), out);
             println!("{:?}", out);
         }
     }
