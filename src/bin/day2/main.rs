@@ -30,11 +30,11 @@ fn main() {
 
     println!(
         "Total distance travelled: {:?}",
-        WayPoint::new('r').and_then(|wp| Some(robot.travel_distance(wp)))
+        WayPoint::new('r').and_then(|wp| Some(robot.total_distance(wp)))
     )
 }
 
-const WAYPOINTS: &str = "roygbv";
+const RAILWAY: &str = "roygbv";
 
 #[derive(Debug)]
 struct WayPoint {
@@ -43,15 +43,15 @@ struct WayPoint {
 
 impl WayPoint {
     fn new(c: char) -> Option<WayPoint> {
-        WAYPOINTS.find(c).and_then(|sw| Some(WayPoint { sw }))
+        RAILWAY.find(c).and_then(|sw| Some(WayPoint { sw }))
     }
     fn travel(&self, c: char) -> Option<(usize, WayPoint)> {
-        WAYPOINTS.find(c).and_then(|dw| {
+        RAILWAY.find(c).and_then(|dw| {
             Some((
                 match self.sw.cmp(&dw) {
                     std::cmp::Ordering::Less => usize::abs_diff(self.sw, dw),
                     std::cmp::Ordering::Equal => 6,
-                    std::cmp::Ordering::Greater => WAYPOINTS.len() - self.sw + dw,
+                    std::cmp::Ordering::Greater => RAILWAY.len() - self.sw + dw,
                 },
                 WayPoint { sw: dw },
             ))
@@ -68,14 +68,29 @@ impl Robot {
         Robot { prg: prg.into() }
     }
 
-    fn travel_distance(&self, start: WayPoint) -> usize {
+    fn total_distance(&self, start: WayPoint) -> usize {
         self.prg
             .chars()
             .fold((0usize, start), |(acc, start), next| {
-                let (distance, dest) = start.travel(next).unwrap();
+                let (distance, dest) = start.travel(next).expect(&format!(
+                    "Invalid Waypoint: {} in program '{}'",
+                    next, self.prg
+                ));
                 (acc + distance, dest)
             })
             .0
+    }
+}
+
+trait SortProgram {
+    fn sorted_program(self) -> Self;
+}
+
+impl SortProgram for Rc<str> {
+    fn sorted_program(self) -> Rc<str> {
+        let tmp = self.clone();
+
+        tmp.into()
     }
 }
 
@@ -83,19 +98,28 @@ impl Robot {
 mod test {
     use super::*;
 
+    const PGMS: [(&str, usize); 4] = [
+        ("obbvb", 16usize),
+        ("roygbv", 11),
+        ("vbgyor", 30),
+        ("vvvvvv", 35),
+    ];
+
+    #[test]
+    fn sort_program() {
+        let mut robot = Robot::load_program("rybryb");
+
+        robot.prg = robot.prg.sorted_program();
+
+        assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), 32usize);
+    }
+
     #[test]
     fn pgm_tests() {
-        let pgms = [
-            ("obbvb", 16usize),
-            ("roygbv", 11),
-            ("vbgyor", 30),
-            ("vvvvvv", 35),
-        ];
-
-        for (pgm, out) in pgms {
+        for (pgm, out) in PGMS {
             let robot = Robot::load_program(pgm);
             print!("{:?} = ", pgm);
-            assert_eq!(robot.travel_distance(WayPoint::new('r').unwrap()), out);
+            assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), out);
             println!("{:?}", out);
         }
     }
