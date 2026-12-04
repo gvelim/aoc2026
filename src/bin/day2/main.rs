@@ -137,8 +137,8 @@ mod test {
 
     #[test]
     fn sort_program() {
-        let mut robot = Robot::load_program("roygbvroygbvroygbv");
-        robot.prg = robot.prg.optimise_programe();
+        let pgm: Rc<str> = "roygbvroygbvroygbv".into();
+        let robot = Robot::load_program(&pgm.optimise_programe());
         assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), 103usize);
     }
 
