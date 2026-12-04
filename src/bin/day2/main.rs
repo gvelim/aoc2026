@@ -18,10 +18,19 @@
 // >1<
 // 6 - abs(2-5) = 3
 // 6 - abs(2-0) = 4
-// 6 - abs(2-1) = 5
+// abs(2-1) = 1
 // abs(0-1) = 1
 
 use std::char;
+
+fn main() {
+    let pgm = "ggrrogvobgovroggbvrbgvogbbbgrbrbrbrbgoorggborbvbgggvrrbvovgboggbbororgrbovgbrrorrobrrobvrvrrgrbbbbrggorbrrggggrgobrvrgrggrorggrrgrrggrrrogorrrrrbobrrobrorvrovggvgobbrgrbogbrvrgobbbbrrgovrrbgrvvgvbggrrrrgbvggogorbrvrrobbrrrgvggogrogbboorrbbrbbbrgrrbrgorborrbvrrbrvbrrborbbrrvrrbbobrvbbgbrovrggogrrgbgvoobrbbrgborbgrvvgrrogrvgbobvvbvbgrgrggrobororooorrogrbgbobrvorgbroobbovrrrrbvrbbbbgrbrrrrogrgboobbbrrborgbboobgroorgorbrggogorvbbrgggvbrbvvbrbvrbbggbggrrrgorrgrooggbobbbovrgborgrbrobrogbbbbrrovggvbrbrovbbrggvrvbvrbbgrovrgggbbvoooggggggbobboorobrbvgrgroovoobrvgrrorgboorovbobbvobrgrobrrrrbgrgrbrbobbbrrovrvoogbvgrorvggogbrgrgvbvgobggrbgrbogrbobobgrggrrrgborggoobbovrgbobbvororbgggrbgbbbbobobborovbrbbbvgrrgobrorbbrboggvbbgbrbogvogorvrvrgovgrggrrvvgrggbgbborbrborbrbggogrbrgbgbvbbgorrrbovbbgogrgrroborborvgbrrgvggbrbgrgbbrrrroggbvobrbrgobgrrgvggrborrrvrgobrrgobvggvbobgbrrbgoogobgvobbrbovobgorrgbbgbbgrrrvbvbgrovgrrbovovgrrgogrvboroorvrbrbrorbgrrbrrobbovgvrrborrgvbbroorggvoggrgbrbggrgbbvggrgrgrbvoogrgrbrvgbvbovbgborrr";
+
+    println!(
+        "{:?}",
+        WayPoint::new('r').and_then(|wp| Some(travel_distance(pgm, wp)))
+    )
+}
 
 const WAYPOINTS: &str = "roygbv";
 
@@ -48,15 +57,32 @@ impl WayPoint {
     }
 }
 
-fn main() {
-    let pgm = "roygbv"; // std::fs::read_to_string("src/day2/input.txt").unwrap();
-    let start = WayPoint::new('r').unwrap();
+fn travel_distance(pgm: &str, swp: WayPoint) -> usize {
+    pgm.chars()
+        .fold((0usize, swp), |(acc, swp), sc| {
+            let (s, wd) = swp.travel(sc).unwrap();
+            (acc + s, wd)
+        })
+        .0
+}
 
-    let finish = pgm.chars().fold((0usize, start), |(acc, wp), wc| {
-        let (s, w) = wp.travel(wc).unwrap();
-        println!("{:?}", (&s, &wp.sw, &w.sw, WAYPOINTS));
-        (acc + s, w)
-    });
+#[cfg(test)]
+mod test {
+    use super::*;
 
-    println!("{:?}", finish.0)
+    #[test]
+    fn pgm_tests() {
+        let pgms = [
+            ("obbvb", 16usize),
+            ("roygbv", 11),
+            ("vbgyor", 30),
+            ("vvvvvv", 35),
+        ];
+
+        for (pgm, out) in pgms {
+            print!("{:?} = ", pgm);
+            assert_eq!(travel_distance(pgm, WayPoint::new('r').unwrap()), out);
+            println!("{:?}", out);
+        }
+    }
 }
