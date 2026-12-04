@@ -29,14 +29,17 @@ use std::{
 };
 
 fn main() {
-    let pgm = "ggrrogvobgovroggbvrbgvogbbbgrbrbrbrbgoorggborbvbgggvrrbvovgboggbbororgrbovgbrrorrobrrobvrvrrgrbbbbrggorbrrggggrgobrvrgrggrorggrrgrrggrrrogorrrrrbobrrobrorvrovggvgobbrgrbogbrvrgobbbbrrgovrrbgrvvgvbggrrrrgbvggogorbrvrrobbrrrgvggogrogbboorrbbrbbbrgrrbrgorborrbvrrbrvbrrborbbrrvrrbbobrvbbgbrovrggogrrgbgvoobrbbrgborbgrvvgrrogrvgbobvvbvbgrgrggrobororooorrogrbgbobrvorgbroobbovrrrrbvrbbbbgrbrrrrogrgboobbbrrborgbboobgroorgorbrggogorvbbrgggvbrbvvbrbvrbbggbggrrrgorrgrooggbobbbovrgborgrbrobrogbbbbrrovggvbrbrovbbrggvrvbvrbbgrovrgggbbvoooggggggbobboorobrbvgrgroovoobrvgrrorgboorovbobbvobrgrobrrrrbgrgrbrbobbbrrovrvoogbvgrorvggogbrgrgvbvgobggrbgrbogrbobobgrggrrrgborggoobbovrgbobbvororbgggrbgbbbbobobborovbrbbbvgrrgobrorbbrboggvbbgbrbogvogorvrvrgovgrggrrvvgrggbgbborbrborbrbggogrbrgbgbvbbgorrrbovbbgogrgrroborborvgbrrgvggbrbgrgbbrrrroggbvobrbrgobgrrgvggrborrrvrgobrrgobvggvbobgbrrbgoogobgvobbrbovobgorrgbbgbbgrrrvbvbgrovgrrbovovgrrgogrvboroorvrbrbrorbgrrbrrobbovgvrrborrgvbbroorggvoggrgbrbggrgbbvggrgrgrbvoogrgrbrvgbvbovbgborrr";
+    let pgm: Rc<str> = "ggrrogvobgovroggbvrbgvogbbbgrbrbrbrbgoorggborbvbgggvrrbvovgboggbbororgrbovgbrrorrobrrobvrvrrgrbbbbrggorbrrggggrgobrvrgrggrorggrrgrrggrrrogorrrrrbobrrobrorvrovggvgobbrgrbogbrvrgobbbbrrgovrrbgrvvgvbggrrrrgbvggogorbrvrrobbrrrgvggogrogbboorrbbrbbbrgrrbrgorborrbvrrbrvbrrborbbrrvrrbbobrvbbgbrovrggogrrgbgvoobrbbrgborbgrvvgrrogrvgbobvvbvbgrgrggrobororooorrogrbgbobrvorgbroobbovrrrrbvrbbbbgrbrrrrogrgboobbbrrborgbboobgroorgorbrggogorvbbrgggvbrbvvbrbvrbbggbggrrrgorrgrooggbobbbovrgborgrbrobrogbbbbrrovggvbrbrovbbrggvrvbvrbbgrovrgggbbvoooggggggbobboorobrbvgrgroovoobrvgrrorgboorovbobbvobrgrobrrrrbgrgrbrbobbbrrovrvoogbvgrorvggogbrgrgvbvgobggrbgrbogrbobobgrggrrrgborggoobbovrgbobbvororbgggrbgbbbbobobborovbrbbbvgrrgobrorbbrboggvbbgbrbogvogorvrvrgovgrggrrvvgrggbgbborbrborbrbggogrbrgbgbvbbgorrrbovbbgogrgrroborborvgbrrgvggbrbgrgbbrrrroggbvobrbrgobgrrgvggrborrrvrgobrrgobvggvbobgbrrbgoogobgvobbrbovobgorrgbbgbbgrrrvbvbgrovgrrbovovgrrgogrvboroorvrbrbrorbgrrbrrobbovgvrrborrgvbbroorggvoggrgbrbggrgbbvggrgrgrbvoogrgrbrvgbvbovbgborrr".into();
 
-    let robot = Robot::load_program(pgm);
-
-    println!(
-        "Total distance travelled: {:?}",
-        WayPoint::new('r').and_then(|wp| Some(robot.total_distance(wp)))
-    )
+    let measure_distance = |pgm: Rc<str>| {
+        let robot = Robot::load_program(&pgm);
+        println!(
+            "Total distance travelled: {:?}",
+            WayPoint::new('r').and_then(|wp| Some(robot.total_distance(wp)))
+        );
+    };
+    measure_distance(pgm.clone());
+    measure_distance(pgm.optimise_programe());
 }
 
 const RAILWAY: &str = "roygbv";
@@ -88,12 +91,12 @@ impl Robot {
 }
 
 trait ProgramOps {
-    fn optimise_programe(self) -> Self;
+    fn optimise_programe(&self) -> Self;
     fn frequencies(&self) -> HashMap<char, usize>;
 }
 
 impl ProgramOps for Rc<str> {
-    fn optimise_programe(self) -> Rc<str> {
+    fn optimise_programe(&self) -> Rc<str> {
         let start = WayPoint::new('r').unwrap();
         let frq = self.frequencies();
 
@@ -106,9 +109,7 @@ impl ProgramOps for Rc<str> {
                     vec.push((chr, dist, frq));
                     vec
                 });
-        println!("{:?}", pgm);
         pgm.sort_by(|a, b| b.1.cmp(&a.1));
-        println!("sorted {:?}", pgm);
         String::from_iter(
             pgm.into_iter()
                 .flat_map(|(chr, _, frq)| repeat(chr).take(frq)),
@@ -136,11 +137,9 @@ mod test {
 
     #[test]
     fn sort_program() {
-        let mut robot = Robot::load_program("vrvbvg");
-
+        let mut robot = Robot::load_program("roygbvroygbvroygbv");
         robot.prg = robot.prg.optimise_programe();
-
-        assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), 33usize);
+        assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), 103usize);
     }
 
     #[test]
