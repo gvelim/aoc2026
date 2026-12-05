@@ -1,14 +1,11 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+pub mod field;
+pub mod location;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+// id generator fn()
+pub fn id_generator(mut start: usize) -> impl FnMut() -> usize {
+    move || {
+        let tmp = start;
+        start += 1;
+        tmp
     }
 }
