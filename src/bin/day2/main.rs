@@ -142,8 +142,10 @@ mod test {
     #[test]
     fn sort_program() {
         let pgm: Rc<str> = "roygbvroygbvroygbv".into();
+        println!("Program: {:?}", pgm);
         let robot = Robot::load_program(&pgm.optimise_programe());
         assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), 103usize);
+        println!("Optimised{:?}", robot.prg);
     }
 
     #[test]
