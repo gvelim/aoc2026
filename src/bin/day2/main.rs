@@ -24,9 +24,9 @@
 use std::{char, collections::HashMap, iter::repeat, rc::Rc};
 
 fn main() {
-    let pgm: Rc<str> = "ggrrogvobgovroggbvrbgvogbbbgrbrbrbrbgoorggborbvbgggvrrbvovgboggbbororgrbovgbrrorrobrrobvrvrrgrbbbbrggorbrrggggrgobrvrgrggrorggrrgrrggrrrogorrrrrbobrrobrorvrovggvgobbrgrbogbrvrgobbbbrrgovrrbgrvvgvbggrrrrgbvggogorbrvrrobbrrrgvggogrogbboorrbbrbbbrgrrbrgorborrbvrrbrvbrrborbbrrvrrbbobrvbbgbrovrggogrrgbgvoobrbbrgborbgrvvgrrogrvgbobvvbvbgrgrggrobororooorrogrbgbobrvorgbroobbovrrrrbvrbbbbgrbrrrrogrgboobbbrrborgbboobgroorgorbrggogorvbbrgggvbrbvvbrbvrbbggbggrrrgorrgrooggbobbbovrgborgrbrobrogbbbbrrovggvbrbrovbbrggvrvbvrbbgrovrgggbbvoooggggggbobboorobrbvgrgroovoobrvgrrorgboorovbobbvobrgrobrrrrbgrgrbrbobbbrrovrvoogbvgrorvggogbrgrgvbvgobggrbgrbogrbobobgrggrrrgborggoobbovrgbobbvororbgggrbgbbbbobobborovbrbbbvgrrgobrorbbrboggvbbgbrbogvogorvrvrgovgrggrrvvgrggbgbborbrborbrbggogrbrgbgbvbbgorrrbovbbgogrgrroborborvgbrrgvggbrbgrgbbrrrroggbvobrbrgobgrrgvggrborrrvrgobrrgobvggvbobgbrrbgoogobgvobbrbovobgorrgbbgbbgrrrvbvbgrovgrrbovovgrrgogrvboroorvrbrbrorbgrrbrrobbovgvrrborrgvbbroorggvoggrgbrbggrgbbvggrgrgrbvoogrgrbrvgbvbovbgborrr".into();
+    let pgm: Program = "ggrrogvobgovroggbvrbgvogbbbgrbrbrbrbgoorggborbvbgggvrrbvovgboggbbororgrbovgbrrorrobrrobvrvrrgrbbbbrggorbrrggggrgobrvrgrggrorggrrgrrggrrrogorrrrrbobrrobrorvrovggvgobbrgrbogbrvrgobbbbrrgovrrbgrvvgvbggrrrrgbvggogorbrvrrobbrrrgvggogrogbboorrbbrbbbrgrrbrgorborrbvrrbrvbrrborbbrrvrrbbobrvbbgbrovrggogrrgbgvoobrbbrgborbgrvvgrrogrvgbobvvbvbgrgrggrobororooorrogrbgbobrvorgbroobbovrrrrbvrbbbbgrbrrrrogrgboobbbrrborgbboobgroorgorbrggogorvbbrgggvbrbvvbrbvrbbggbggrrrgorrgrooggbobbbovrgborgrbrobrogbbbbrrovggvbrbrovbbrggvrvbvrbbgrovrgggbbvoooggggggbobboorobrbvgrgroovoobrvgrrorgboorovbobbvobrgrobrrrrbgrgrbrbobbbrrovrvoogbvgrorvggogbrgrgvbvgobggrbgrbogrbobobgrggrrrgborggoobbovrgbobbvororbgggrbgbbbbobobborovbrbbbvgrrgobrorbbrboggvbbgbrbogvogorvrvrgovgrggrrvvgrggbgbborbrborbrbggogrbrgbgbvbbgorrrbovbbgogrgrroborborvgbrrgvggbrbgrgbbrrrroggbvobrbrgobgrrgvggrborrrvrgobrrgobvggvbobgbrrbgoogobgvobbrbovobgorrgbbgbbgrrrvbvbgrovgrrbovovgrrgogrvboroorvrbrbrorbgrrbrrobbovgvrrborrgvbbroorggvoggrgbrbggrgbbvggrgrgrbvoogrgrbrvgbvbovbgborrr".into();
 
-    let measure_distance_from_r = |pgm: Rc<str>, wp: WayPoint| {
+    let measure_distance_from_r = |pgm: Program, wp: WayPoint| {
         let robot = Robot::load_program(&pgm);
         println!("Total distance travelled: {:?}", robot.total_distance(wp));
     };
@@ -35,6 +35,9 @@ fn main() {
 }
 
 const RAILWAY: &str = "roygbv";
+type Distance = usize;
+type WayPointColour = char;
+type Program = Rc<str>;
 
 #[derive(Debug)]
 struct WayPoint {
@@ -42,11 +45,11 @@ struct WayPoint {
 }
 
 impl WayPoint {
-    fn new(c: char) -> Option<WayPoint> {
+    fn new(c: WayPointColour) -> Option<WayPoint> {
         RAILWAY.find(c).and_then(|sw| Some(WayPoint { sw }))
     }
 
-    fn travel(&self, dst: char) -> Option<(usize, WayPoint)> {
+    fn travel(&self, dst: WayPointColour) -> Option<(Distance, WayPoint)> {
         // find position of destination waypoint 'dst'
         RAILWAY.find(dst).and_then(|dw| {
             Some((
@@ -66,7 +69,7 @@ impl WayPoint {
 }
 
 struct Robot {
-    prg: Rc<str>,
+    prg: Program,
 }
 
 impl Robot {
@@ -74,10 +77,10 @@ impl Robot {
         Robot { prg: prg.into() }
     }
 
-    fn total_distance(&self, start: WayPoint) -> usize {
+    fn total_distance(&self, start: WayPoint) -> Distance {
         self.prg
             .chars()
-            .fold((0usize, start), |(acc, start), next| {
+            .fold((0, start), |(acc, start), next| {
                 let (distance, dest) = start.travel(next).expect(&format!(
                     "Invalid Waypoint: {} in program '{}'",
                     next, self.prg
@@ -90,17 +93,17 @@ impl Robot {
 
 trait ProgramOps {
     fn optimise_programe(&self) -> Self;
-    fn frequencies(&self) -> HashMap<char, usize>;
+    fn frequencies(&self) -> HashMap<WayPointColour, Distance>;
 }
 
-impl ProgramOps for Rc<str> {
-    fn optimise_programe(&self) -> Rc<str> {
+impl ProgramOps for Program {
+    fn optimise_programe(&self) -> Program {
         let start = WayPoint::new('r').unwrap();
 
         // extract waypoint frequencies
         // calculate distance per waypoint frequency from start
         let mut pgm = self.frequencies().into_iter().fold(
-            Vec::<((char, usize), usize)>::new(),
+            Vec::<((WayPointColour, Distance), usize)>::new(),
             |mut vec, freq| {
                 let (dist, _) = start
                     .travel(freq.0)
@@ -110,19 +113,19 @@ impl ProgramOps for Rc<str> {
             },
         );
         // sort waypoints by longer distance travelled
-        pgm.sort_by(|a, b| b.1.cmp(&a.1));
+        pgm.sort_by(|wpa, wpb| wpb.1.cmp(&wpa.1));
 
         // rewrite program based on order and frequencies
         String::from_iter(
             pgm.into_iter()
-                .flat_map(|((chr, frq), _)| repeat(chr).take(frq)),
+                .flat_map(|((wpc, frq), _)| repeat(wpc).take(frq)),
         )
         .into()
     }
 
-    fn frequencies(&self) -> HashMap<char, usize> {
-        self.chars().fold(HashMap::new(), |mut map, chr| {
-            map.entry(chr).and_modify(|x| *x += 1).or_insert(1usize);
+    fn frequencies(&self) -> HashMap<WayPointColour, Distance> {
+        self.chars().fold(HashMap::new(), |mut map, wpc| {
+            map.entry(wpc).and_modify(|frq| *frq += 1).or_insert(1);
             map
         })
     }
@@ -141,7 +144,7 @@ mod test {
 
     #[test]
     fn sort_program() {
-        let pgm: Rc<str> = "roygbvroygbvroygbv".into();
+        let pgm: Program = "roygbvroygbvroygbv".into();
         println!("Program: {:?}", pgm);
         let robot = Robot::load_program(&pgm.optimise_programe());
         assert_eq!(robot.total_distance(WayPoint::new('r').unwrap()), 103usize);
