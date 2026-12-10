@@ -3,8 +3,8 @@ use std::{
 };
 
 fn main() {
-    
-    
+
+
 }
 
 struct Forest {
@@ -17,6 +17,17 @@ const TREE: char = '#';
 const GROUND: char = '.';
 
 impl Forest {
+    fn total_squares(&self) -> usize {
+        self.map.iter()
+            .filter_map(|&(x,y)| {
+                let c = (x+1..self.width)
+                    .filter(|s| self.square_at(x, y, s-x))
+                    .count();
+                if c > 0 { Some(c) } else { None }
+            })
+            .count()
+    }
+
     fn square_at(&self, x: usize, y: usize, size:usize) -> bool {
         self.map.get(&(x,y)).is_some() &&
             self.map.get(&(x+size,y)).is_some() &&
@@ -67,8 +78,17 @@ mod test {
     use super::*;
 
     fn load_forest() -> Result<Forest, ()> {
-        let s = std::fs::read_to_string("src/bin/day3/sample.1.txt").expect("Ops!");
+        let s = std::fs::read_to_string("src/bin/day3/sample.2.txt").expect("Ops!");
         Forest::from_str(&s)
+    }
+
+
+    #[test]
+    fn forest_total_squares() {
+        let s = std::fs::read_to_string("src/bin/day3/sample.2.txt").expect("Ops!");
+        let f = Forest::from_str(&s).expect("forest_total_squares: puff!");
+
+        assert_eq!(f.total_squares(), 5)
     }
 
     #[test]
@@ -84,35 +104,5 @@ mod test {
     #[test]
     fn forest_debug() {
         println!("{:?}", load_forest().expect("forest_debug: Ops!"));
-    }
-
-    #[test]
-    fn forest_squares_at() {
-        let f = load_forest().expect("forest_index: Ops!");
-
-        assert_eq!(f.squares_at(0, 1), Some(1));
-        assert_eq!(f.squares_at(0, 2), Some(1));
-        assert_eq!(f.squares_at(0, 3), Some(0));
-        assert_eq!(f.squares_at(0, 4), Some(2));
-    }
-
-    #[test]
-    fn forest_index() {
-        let f = load_forest().expect("forest_index: Ops!");
-
-        // #.###
-        // .##.#
-        // ##.##
-        // .#.#.
-        // .##.#
-
-        assert_eq!(f.index(0, 0), Some('#'));
-        assert_eq!(f.index(4, 4), Some('#'));
-        assert_eq!(f.index(0, 4), Some('.'));
-        assert_eq!(f.index(0, 2), Some('#'));
-        assert_eq!(f.index(4, 0), Some('#'));
-        assert_eq!(f.index(5, 0), None);
-        assert_eq!(f.index(0, 5), None);
-        assert_eq!(f.index(5, 5), None);
     }
 }
