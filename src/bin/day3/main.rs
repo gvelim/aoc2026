@@ -21,7 +21,9 @@ impl Forest {
         self.map.iter()
             .filter_map(|&(x,y)| {
                 let c = (x+1..self.width)
+                    .inspect(|x| print!("\n{:?}",((x,y),x)))
                     .filter(|s| self.square_at(x, y, s-x))
+                    .inspect(|_| print!("= found"))
                     .count();
                 if c > 0 { Some(c) } else { None }
             })
@@ -95,10 +97,10 @@ mod test {
     fn forest_square_at() {
         let f = load_forest().expect("forest_debug: Ops!");
 
-        assert_eq!(f.square_at(1, 1, 1), false);
-        assert_eq!(f.square_at(1, 1, 2), false);
-        assert_eq!(f.square_at(1, 1, 3), true);
-        assert_eq!(f.square_at(1, 1, 4), false)
+        assert_eq!(f.square_at(0, 0, 1), false);
+        assert_eq!(f.square_at(0, 0, 2), true);
+        assert_eq!(f.square_at(0, 0, 3), false);
+        assert_eq!(f.square_at(0, 0, 4), true)
     }
 
     #[test]
