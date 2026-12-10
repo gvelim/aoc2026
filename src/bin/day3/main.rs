@@ -14,8 +14,8 @@ const TREE: char = '#';
 const GROUND: char = '.';
 
 impl Forest {
-    fn squares_at(self, x: usize, y: usize) -> bool {
-        todo!()
+    fn squares_at(self, top: usize, bottom: usize) -> Option<usize> {
+        to_do()
     }
 }
 
@@ -70,4 +70,33 @@ mod test {
         println!("{:?}", load_forest().expect("forest_debug: Ops!"));
     }
 
+    #[test]
+    fn forest_squares_at() {
+        let f = load_forest().expect("forest_index: Ops!");
+
+        assert_eq!(f.squares_at(0, 1), Some(1));
+        assert_eq!(f.squares_at(0, 2), Some(1));
+        assert_eq!(f.squares_at(0, 3), Some(0));
+        assert_eq!(f.squares_at(0, 4), Some(2));
+    }
+
+    #[test]
+    fn forest_index() {
+        let f = load_forest().expect("forest_index: Ops!");
+
+        // #.###
+        // .##.#
+        // ##.##
+        // .#.#.
+        // .##.#
+
+        assert_eq!(f.index(0, 0), Some('#'));
+        assert_eq!(f.index(4, 4), Some('#'));
+        assert_eq!(f.index(0, 4), Some('.'));
+        assert_eq!(f.index(0, 2), Some('#'));
+        assert_eq!(f.index(4, 0), Some('#'));
+        assert_eq!(f.index(5, 0), None);
+        assert_eq!(f.index(0, 5), None);
+        assert_eq!(f.index(5, 5), None);
+    }
 }
