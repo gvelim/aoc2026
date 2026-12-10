@@ -1,8 +1,11 @@
 use std::{
-    collections::HashSet, fmt::{Debug, Write}, str::FromStr,
+    collections::HashSet, fmt::{Debug, Write}, str::FromStr, usize,
 };
 
-fn main() {}
+fn main() {
+    
+    
+}
 
 struct Forest {
     width: usize,
@@ -14,8 +17,11 @@ const TREE: char = '#';
 const GROUND: char = '.';
 
 impl Forest {
-    fn squares_at(self, top: usize, bottom: usize) -> Option<usize> {
-        to_do()
+    fn square_at(&self, x: usize, y: usize, size:usize) -> bool {
+        self.map.get(&(x,y)).is_some() &&
+            self.map.get(&(x+size,y)).is_some() &&
+            self.map.get(&(x,y+size)).is_some() &&
+            self.map.get(&(x+size,y+size)).is_some()
     }
 }
 
@@ -63,6 +69,16 @@ mod test {
     fn load_forest() -> Result<Forest, ()> {
         let s = std::fs::read_to_string("src/bin/day3/sample.1.txt").expect("Ops!");
         Forest::from_str(&s)
+    }
+
+    #[test]
+    fn forest_square_at() {
+        let f = load_forest().expect("forest_debug: Ops!");
+
+        assert_eq!(f.square_at(1, 1, 1), false);
+        assert_eq!(f.square_at(1, 1, 2), false);
+        assert_eq!(f.square_at(1, 1, 3), true);
+        assert_eq!(f.square_at(1, 1, 4), false)
     }
 
     #[test]
