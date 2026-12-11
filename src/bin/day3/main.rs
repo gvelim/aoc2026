@@ -25,7 +25,7 @@ impl Forest {
         self.map
             .iter()
             .filter_map(|(x, y)|
-                if y + 1 < self.lines {
+                if y + 1 < self.lines || x + 1 < self.width {
                     Some(self.squares_count(*x, *y))
                 } else {
                     None
