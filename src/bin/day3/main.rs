@@ -25,11 +25,10 @@ impl Forest {
         self.map
             .iter()
             .filter(|(_, y)| y + 1 < self.lines)
-            .filter_map(|(x, y)| {
-                let c = (x + 1..self.width)
+            .map(|(x, y)| {
+                (x + 1..self.width)
                     .filter(|s| self.square_at(*x, *y, s - x))
-                    .count();
-                if c > 0 { Some(c) } else { None }
+                    .count()
             })
             .sum()
     }
