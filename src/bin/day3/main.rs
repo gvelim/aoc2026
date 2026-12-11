@@ -1,7 +1,5 @@
 use std::{
-    collections::HashSet,
-    fmt::{Debug, Write},
-    str::FromStr,
+    collections::HashSet, fmt::{Debug, Write}, str::FromStr, sync::mpsc::Iter,
 };
 
 fn main() {
@@ -21,6 +19,14 @@ impl Tree {
         if x.is_negative() || y.is_negative() { return None;}
         Some(Tree(x as usize, y as usize))
     }
+    fn square(self, side: isize) -> impl Iterator<Item=Option<Tree>> {
+        [
+            self.displace(0, 0),
+            self.displace(side, 0),
+            self.displace(0, side),
+            self.displace(side, side)
+        ].into_iter()
+    }
 }
 
 struct Forest {
@@ -36,10 +42,7 @@ impl Forest {
     fn total_squares(&self) -> usize {
         self.map
             .iter()
-            .filter_map(|&t|
-                self.within_bounds(t)
-                    .then_some( self.squares_count(t) )
-            )
+            .filter_map(|&t| self.within_bounds(t).then_some( self.squares_count(t) ))
             .sum()
     }
 
