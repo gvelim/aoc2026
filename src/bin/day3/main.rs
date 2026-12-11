@@ -24,13 +24,20 @@ impl Forest {
     fn total_squares(&self) -> usize {
         self.map
             .iter()
-            .filter(|(_, y)| y + 1 < self.lines)
-            .map(|(x, y)| {
-                (x + 1..self.width)
-                    .filter(|s| self.square_at(*x, *y, s - x))
-                    .count()
-            })
+            .filter_map(|(x, y)|
+                if y + 1 < self.lines {
+                    Some(self.squares_count(*x, *y))
+                } else {
+                    None
+                }
+            )
             .sum()
+    }
+
+    fn squares_count(&self, x: usize, y: usize) -> usize {
+        (x + 1..self.width)
+            .filter(|s| self.square_at(x, y, s - x))
+            .count()
     }
 
     fn square_at(&self, x: usize, y: usize, size: usize) -> bool {
