@@ -27,9 +27,7 @@ impl Forest {
             .filter(|(_, y)| y + 1 < self.lines)
             .filter_map(|(x, y)| {
                 let c = (x + 1..self.width)
-                    .inspect(|x| print!("\n{:?}", ((x, y), x)))
                     .filter(|s| self.square_at(*x, *y, s - x))
-                    .inspect(|_| print!("= found"))
                     .count();
                 if c > 0 { Some(c) } else { None }
             })
