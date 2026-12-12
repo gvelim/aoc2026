@@ -23,7 +23,7 @@ impl Tree {
         }
         Some(Tree(x as usize, y as usize))
     }
-    fn square(&self, side: isize, offset: isize) -> impl Iterator<Item = Option<Tree>> {
+    fn form_square(&self, side: isize, offset: isize) -> impl Iterator<Item = Option<Tree>> {
         [
             self.displace(0, 0),
             self.displace(side, offset),
@@ -31,6 +31,9 @@ impl Tree {
             self.displace(side - offset, side + offset),
         ]
         .into_iter()
+    }
+    fn square_from_tree(&self, t: Tree) -> impl Iterator<Item = Option<Tree>> {
+        self.form_square((t.0 - self.0) as isize, (t.1 - self.1) as isize)
     }
 }
 
@@ -57,12 +60,12 @@ impl Forest {
 
     fn squares_count(&self, t: Tree) -> usize {
         (t.0 + 1..self.width)
-            .filter(|&s| self.square_at(t, s - t.0))
+            .filter(|&s| self.square_at(t, s - t.0, 0))
             .count()
     }
 
-    fn square_at(&self, t: Tree, size: usize) -> bool {
-        t.square(size as isize, 0)
+    fn square_at(&self, t: Tree, size: usize, rot: usize) -> bool {
+        t.form_square(size as isize, rot as isize)
             .into_iter()
             .all(|t| t.and_then(|t| self.map.get(&t)).is_some())
     }
@@ -138,8 +141,16 @@ mod test {
               ....#..",
         )
         .expect("ok");
-        let t = Tree(1, 2);
-        t.square(2, 1).into_iter().all(|t| {
+        let t1 = Tree(1, 2);
+        let t2 = Tree(3, 3);
+        t1.form_square(2, 1).into_iter().all(|t| {
+            t.and_then(|t| {
+                println!("{:?} = {:?}", t, f.map.get(&t));
+                Some(())
+            });
+            true
+        });
+        t1.square_from_tree(t2).into_iter().all(|t| {
             t.and_then(|t| {
                 println!("{:?} = {:?}", t, f.map.get(&t));
                 Some(())
@@ -172,10 +183,10 @@ mod test {
         let f = load_forest().expect("forest_debug: Ops!");
         let t = Tree(0, 0);
 
-        assert_eq!(f.square_at(t, 1), false);
-        assert_eq!(f.square_at(t, 2), true);
-        assert_eq!(f.square_at(t, 3), false);
-        assert_eq!(f.square_at(t, 4), true)
+        assert_eq!(f.square_at(t, 1, 0), false);
+        assert_eq!(f.square_at(t, 2, 0), true);
+        assert_eq!(f.square_at(t, 3, 0), false);
+        assert_eq!(f.square_at(t, 4, 0), true)
     }
 
     #[test]
