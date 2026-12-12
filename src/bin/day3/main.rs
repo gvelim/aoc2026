@@ -9,6 +9,7 @@ fn main() {
     let f: Forest = Forest::from_str(&input).expect("Ops!");
 
     println!("Squares: {} ", f.total_squares());
+    println!("Squares: {} ", f.total_squares_with_rotation());
 }
 
 #[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
@@ -32,7 +33,7 @@ impl Tree {
         ]
         .into_iter()
     }
-    fn square_from_tree(&self, t: Tree) -> impl Iterator<Item = Option<Tree>> {
+    fn square_agaisnt_tree(&self, t: &Tree) -> impl Iterator<Item = Option<Tree>> {
         self.form_square((t.0 - self.0) as isize, (t.1 - self.1) as isize)
     }
 }
@@ -52,6 +53,24 @@ impl Forest {
             .iter()
             .filter_map(|&t| self.within_bounds(t).then_some(self.squares_count(t)))
             .sum()
+    }
+
+    fn total_squares_with_rotation(&self) -> usize {
+        self.map
+            .iter()
+            .map(|t1| {
+                self.map
+                    .iter()
+                    .filter(|t2| t2.0 > t1.0 && t2.1 >= t1.1)
+                    .filter_map(|t2| {
+                        t1.square_agaisnt_tree(t2)
+                            .into_iter()
+                            .all(|t| t.and_then(|t| self.map.get(&t)).is_some())
+                            .then(|| Some(()))
+                    })
+                    .count()
+            })
+            .sum::<usize>()
     }
 
     fn within_bounds(&self, t: Tree) -> bool {
@@ -150,13 +169,14 @@ mod test {
             });
             true
         });
-        t1.square_from_tree(t2).into_iter().all(|t| {
+        t1.square_agaisnt_tree(&t2).into_iter().all(|t| {
             t.and_then(|t| {
                 println!("{:?} = {:?}", t, f.map.get(&t));
                 Some(())
             });
             true
         });
+        println!("{:?}", f.total_squares_with_rotation());
     }
 
     #[test]
