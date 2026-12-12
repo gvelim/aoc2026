@@ -1,5 +1,7 @@
 use std::{
-    collections::HashSet, fmt::{Debug, Write}, str::FromStr, sync::mpsc::Iter,
+    collections::HashSet,
+    fmt::{Debug, Write},
+    str::FromStr,
 };
 
 fn main() {
@@ -10,22 +12,25 @@ fn main() {
 }
 
 #[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
-struct Tree(usize,usize);
+struct Tree(usize, usize);
 
 impl Tree {
     fn displace(&self, x: isize, y: isize) -> Option<Tree> {
         let x = self.0 as isize + x;
         let y = self.1 as isize + y;
-        if x.is_negative() || y.is_negative() { return None;}
+        if x.is_negative() || y.is_negative() {
+            return None;
+        }
         Some(Tree(x as usize, y as usize))
     }
-    fn square(self, side: isize) -> impl Iterator<Item=Option<Tree>> {
+    fn square(&self, side: isize) -> impl Iterator<Item = Option<Tree>> {
         [
             self.displace(0, 0),
             self.displace(side, 0),
             self.displace(0, side),
-            self.displace(side, side)
-        ].into_iter()
+            self.displace(side, side),
+        ]
+        .into_iter()
     }
 }
 
@@ -42,7 +47,7 @@ impl Forest {
     fn total_squares(&self) -> usize {
         self.map
             .iter()
-            .filter_map(|&t| self.within_bounds(t).then_some( self.squares_count(t) ))
+            .filter_map(|&t| self.within_bounds(t).then_some(self.squares_count(t)))
             .sum()
     }
 
@@ -57,11 +62,9 @@ impl Forest {
     }
 
     fn square_at(&self, t: Tree, size: usize) -> bool {
-        let size = size as isize;
-        self.map.get(&t).is_some()
-            && t.displace(size, 0).and_then(|t|self.map.get(&t)).is_some()
-            && t.displace(0, size).and_then(|t|self.map.get(&t)).is_some()
-            && t.displace(size, size).and_then(|t|self.map.get(&t)).is_some()
+        t.square(size as isize)
+            .into_iter()
+            .all(|t| t.and_then(|t| self.map.get(&t)).is_some())
     }
 }
 
@@ -115,9 +118,9 @@ mod test {
 
     #[test]
     fn tree_displace() {
-        let t = Tree(0,0);
-        assert_eq!(t.displace(10, 0), Some(Tree(10,0)));
-        assert_eq!(t.displace(0, 10), Some(Tree(0,10)));
+        let t = Tree(0, 0);
+        assert_eq!(t.displace(10, 0), Some(Tree(10, 0)));
+        assert_eq!(t.displace(0, 10), Some(Tree(0, 10)));
         assert_eq!(t.displace(-1, 10), None);
         assert_eq!(t.displace(10, -1), None);
         assert_eq!(t.displace(10, 10).and_then(|t| t.displace(-11, -11)), None);
@@ -145,7 +148,7 @@ mod test {
     #[test]
     fn forest_square_at() {
         let f = load_forest().expect("forest_debug: Ops!");
-        let t = Tree(0,0);
+        let t = Tree(0, 0);
 
         assert_eq!(f.square_at(t, 1), false);
         assert_eq!(f.square_at(t, 2), true);
