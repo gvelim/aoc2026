@@ -7,15 +7,11 @@ use std::{
 fn main() {
     let input = std::fs::read_to_string("src/bin/day3/input.txt").expect("Ops!");
     let f: Forest = Forest::from_str(&input).expect("Ops!");
+    let non_rotating = |a: &Tree, b: &Tree| b.0 > a.0 && b.1 == a.1;
+    let rotating = |a: &Tree, b: &Tree| b.0 > a.0 && b.1 >= a.1;
 
-    println!(
-        "Squares: {} ",
-        f.total_squares(|a, b| b.0 > a.0 && b.1 == a.1)
-    );
-    println!(
-        "Squares: {} ",
-        f.total_squares(|a, b| b.0 > a.0 && b.1 >= a.1)
-    );
+    println!("Squares: {} ", f.total_squares(non_rotating));
+    println!("Squares: {} ", f.total_squares(rotating));
 }
 
 #[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
