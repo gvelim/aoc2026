@@ -23,12 +23,12 @@ impl Tree {
         }
         Some(Tree(x as usize, y as usize))
     }
-    fn square(&self, side: isize) -> impl Iterator<Item = Option<Tree>> {
+    fn square(&self, side: isize, offset: isize) -> impl Iterator<Item = Option<Tree>> {
         [
             self.displace(0, 0),
-            self.displace(side, 0),
-            self.displace(0, side),
-            self.displace(side, side),
+            self.displace(side, offset),
+            self.displace(-offset, side),
+            self.displace(side - offset, side + offset),
         ]
         .into_iter()
     }
@@ -62,7 +62,7 @@ impl Forest {
     }
 
     fn square_at(&self, t: Tree, size: usize) -> bool {
-        t.square(size as isize)
+        t.square(size as isize, 0)
             .into_iter()
             .all(|t| t.and_then(|t| self.map.get(&t)).is_some())
     }
@@ -124,6 +124,28 @@ mod test {
         assert_eq!(t.displace(-1, 10), None);
         assert_eq!(t.displace(10, -1), None);
         assert_eq!(t.displace(10, 10).and_then(|t| t.displace(-11, -11)), None);
+    }
+
+    #[test]
+    fn tree_squares() {
+        let f = Forest::from_str(
+            &"..#....\n\
+              ....#..\n\
+              .#....#\n\
+              ...#...\n\
+              #....#.\n\
+              ..#....\n\
+              ....#..",
+        )
+        .expect("ok");
+        let t = Tree(1, 2);
+        t.square(2, 1).into_iter().all(|t| {
+            t.and_then(|t| {
+                println!("{:?} = {:?}", t, f.map.get(&t));
+                Some(())
+            });
+            true
+        });
     }
 
     #[test]
