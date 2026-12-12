@@ -9,12 +9,39 @@ fn main() {
     let f: Forest = Forest::from_str(&input).expect("Ops!");
 
     println!("Squares: {} ", f.total_squares());
+    println!("Squares: {} ", f.total_squares_with_rotation());
+}
+
+#[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
+struct Tree(usize, usize);
+
+impl Tree {
+    fn displace(&self, x: isize, y: isize) -> Option<Tree> {
+        let x = self.0 as isize + x;
+        let y = self.1 as isize + y;
+        if x.is_negative() || y.is_negative() {
+            return None;
+        }
+        Some(Tree(x as usize, y as usize))
+    }
+    fn form_square(&self, side: isize, offset: isize) -> impl Iterator<Item = Option<Tree>> {
+        [
+            self.displace(0, 0),
+            self.displace(side, offset),
+            self.displace(-offset, side),
+            self.displace(side - offset, side + offset),
+        ]
+        .into_iter()
+    }
+    fn square_agaisnt_tree(&self, t: &Tree) -> impl Iterator<Item = Option<Tree>> {
+        self.form_square((t.0 - self.0) as isize, (t.1 - self.1) as isize)
+    }
 }
 
 struct Forest {
     width: usize,
     lines: usize,
-    map: HashSet<(usize, usize)>,
+    map: HashSet<Tree>,
 }
 
 const TREE: char = '#';
@@ -24,23 +51,42 @@ impl Forest {
     fn total_squares(&self) -> usize {
         self.map
             .iter()
-            .filter(|(_, y)| y + 1 < self.lines)
-            .filter_map(|(x, y)| {
-                let c = (x + 1..self.width)
-                    .inspect(|x| print!("\n{:?}", ((x, y), x)))
-                    .filter(|s| self.square_at(*x, *y, s - x))
-                    .inspect(|_| print!("= found"))
-                    .count();
-                if c > 0 { Some(c) } else { None }
-            })
+            .filter_map(|&t| self.within_bounds(t).then_some(self.squares_count(t)))
             .sum()
     }
 
-    fn square_at(&self, x: usize, y: usize, size: usize) -> bool {
-        self.map.get(&(x, y)).is_some()
-            && self.map.get(&(x + size, y)).is_some()
-            && self.map.get(&(x, y + size)).is_some()
-            && self.map.get(&(x + size, y + size)).is_some()
+    fn total_squares_with_rotation(&self) -> usize {
+        self.map
+            .iter()
+            .map(|t1| {
+                self.map
+                    .iter()
+                    .filter(|t2| t2.0 > t1.0 && t2.1 >= t1.1)
+                    .filter_map(|t2| {
+                        t1.square_agaisnt_tree(t2)
+                            .into_iter()
+                            .all(|t| t.and_then(|t| self.map.get(&t)).is_some())
+                            .then(|| Some(()))
+                    })
+                    .count()
+            })
+            .sum::<usize>()
+    }
+
+    fn within_bounds(&self, t: Tree) -> bool {
+        t.1 + 1 < self.lines || t.0 + 1 < self.width
+    }
+
+    fn squares_count(&self, t: Tree) -> usize {
+        (t.0 + 1..self.width)
+            .filter(|&s| self.square_at(t, s - t.0, 0))
+            .count()
+    }
+
+    fn square_at(&self, t: Tree, size: usize, rot: usize) -> bool {
+        t.form_square(size as isize, rot as isize)
+            .into_iter()
+            .all(|t| t.and_then(|t| self.map.get(&t)).is_some())
     }
 }
 
@@ -51,7 +97,7 @@ impl Debug for Forest {
         (0..self.lines).for_each(|y| {
             (0..self.width).for_each(|x| {
                 self.map
-                    .get(&(x, y))
+                    .get(&Tree(x, y))
                     .and_then(|_| f.write_char(TREE).ok())
                     .or_else(|| f.write_char(GROUND).ok());
             });
@@ -76,9 +122,9 @@ impl FromStr for Forest {
                 .enumerate()
                 .filter_map(|(idx, char)| {
                     TREE.eq(&char)
-                        .then(|| (idx - (idx / width) * width, idx / width))
+                        .then(|| Tree(idx - (idx / width) * width, idx / width))
                 })
-                .collect::<HashSet<(usize, usize)>>(),
+                .collect::<HashSet<Tree>>(),
         })
     }
 }
@@ -93,6 +139,47 @@ mod test {
     }
 
     #[test]
+    fn tree_displace() {
+        let t = Tree(0, 0);
+        assert_eq!(t.displace(10, 0), Some(Tree(10, 0)));
+        assert_eq!(t.displace(0, 10), Some(Tree(0, 10)));
+        assert_eq!(t.displace(-1, 10), None);
+        assert_eq!(t.displace(10, -1), None);
+        assert_eq!(t.displace(10, 10).and_then(|t| t.displace(-11, -11)), None);
+    }
+
+    #[test]
+    fn tree_squares() {
+        let f = Forest::from_str(
+            &"..#....\n\
+              ....#..\n\
+              .#....#\n\
+              ...#...\n\
+              #....#.\n\
+              ..#....\n\
+              ....#..",
+        )
+        .expect("ok");
+        let t1 = Tree(1, 2);
+        let t2 = Tree(3, 3);
+        t1.form_square(2, 1).into_iter().all(|t| {
+            t.and_then(|t| {
+                println!("{:?} = {:?}", t, f.map.get(&t));
+                Some(())
+            });
+            true
+        });
+        t1.square_agaisnt_tree(&t2).into_iter().all(|t| {
+            t.and_then(|t| {
+                println!("{:?} = {:?}", t, f.map.get(&t));
+                Some(())
+            });
+            true
+        });
+        println!("{:?}", f.total_squares_with_rotation());
+    }
+
+    #[test]
     fn forest_total_squares() {
         let s = std::fs::read_to_string("src/bin/day3/sample.3.txt").expect("Ops!");
         let f = Forest::from_str(&s).expect("forest_total_squares: puff!");
@@ -101,13 +188,25 @@ mod test {
     }
 
     #[test]
-    fn forest_square_at() {
+    fn forest_squares_at() {
         let f = load_forest().expect("forest_debug: Ops!");
 
-        assert_eq!(f.square_at(0, 0, 1), false);
-        assert_eq!(f.square_at(0, 0, 2), true);
-        assert_eq!(f.square_at(0, 0, 3), false);
-        assert_eq!(f.square_at(0, 0, 4), true)
+        assert_eq!(f.squares_count(Tree(1, 1)), 0);
+        assert_eq!(f.squares_count(Tree(4, 4)), 0);
+        assert_eq!(f.squares_count(Tree(2, 2)), 1);
+        assert_eq!(f.squares_count(Tree(0, 0)), 2);
+        assert_eq!(f.squares_count(Tree(4, 0)), 0);
+    }
+
+    #[test]
+    fn forest_square_at() {
+        let f = load_forest().expect("forest_debug: Ops!");
+        let t = Tree(0, 0);
+
+        assert_eq!(f.square_at(t, 1, 0), false);
+        assert_eq!(f.square_at(t, 2, 0), true);
+        assert_eq!(f.square_at(t, 3, 0), false);
+        assert_eq!(f.square_at(t, 4, 0), true)
     }
 
     #[test]
