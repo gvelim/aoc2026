@@ -8,8 +8,14 @@ fn main() {
     let input = std::fs::read_to_string("src/bin/day3/input.txt").expect("Ops!");
     let f: Forest = Forest::from_str(&input).expect("Ops!");
 
-    println!("Squares: {} ", f.total_squares());
-    println!("Squares: {} ", f.total_squares_with_rotation());
+    println!(
+        "Squares: {} ",
+        f.total_squares(|a, b| b.0 > a.0 && b.1 == a.1)
+    );
+    println!(
+        "Squares: {} ",
+        f.total_squares(|a, b| b.0 > a.0 && b.1 >= a.1)
+    );
 }
 
 #[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
@@ -48,20 +54,13 @@ const TREE: char = '#';
 const GROUND: char = '.';
 
 impl Forest {
-    fn total_squares(&self) -> usize {
-        self.map
-            .iter()
-            .filter_map(|&t| self.within_bounds(t).then_some(self.squares_count(t)))
-            .sum()
-    }
-
-    fn total_squares_with_rotation(&self) -> usize {
+    fn total_squares(&self, cmp: impl Fn(&Tree, &Tree) -> bool) -> usize {
         self.map
             .iter()
             .map(|t1| {
                 self.map
                     .iter()
-                    .filter(|t2| t2.0 > t1.0 && t2.1 >= t1.1)
+                    .filter(|t2| cmp(t1, t2))
                     .filter_map(|t2| {
                         t1.square_agaisnt_tree(t2)
                             .into_iter()
@@ -71,22 +70,6 @@ impl Forest {
                     .count()
             })
             .sum::<usize>()
-    }
-
-    fn within_bounds(&self, t: Tree) -> bool {
-        t.1 + 1 < self.lines || t.0 + 1 < self.width
-    }
-
-    fn squares_count(&self, t: Tree) -> usize {
-        (t.0 + 1..self.width)
-            .filter(|&s| self.square_at(t, s - t.0, 0))
-            .count()
-    }
-
-    fn square_at(&self, t: Tree, size: usize, rot: usize) -> bool {
-        t.form_square(size as isize, rot as isize)
-            .into_iter()
-            .all(|t| t.and_then(|t| self.map.get(&t)).is_some())
     }
 }
 
@@ -176,7 +159,7 @@ mod test {
             });
             true
         });
-        println!("{:?}", f.total_squares_with_rotation());
+        println!("{:?}", f.total_squares(|a, b| b.0 > a.0 && b.1 >= a.1));
     }
 
     #[test]
@@ -184,7 +167,7 @@ mod test {
         let s = std::fs::read_to_string("src/bin/day3/sample.3.txt").expect("Ops!");
         let f = Forest::from_str(&s).expect("forest_total_squares: puff!");
 
-        assert_eq!(f.total_squares(), 30)
+        assert_eq!(f.total_squares(|a, b| b.0 > a.0 && b.1 == a.1), 30)
     }
 
     #[test]
