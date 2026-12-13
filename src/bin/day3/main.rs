@@ -1,5 +1,5 @@
 use std::{
-    collections::HashSet,
+    collections::{BTreeSet, HashSet},
     fmt::{Debug, Write},
     str::FromStr,
 };
@@ -14,7 +14,7 @@ fn main() {
     println!("Squares: {} ", f.total_squares(rotating));
 }
 
-#[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
+#[derive(Debug, Hash, PartialEq, PartialOrd, Ord, Eq, Clone, Copy)]
 struct Tree(usize, usize);
 
 impl Tree {
@@ -140,21 +140,17 @@ mod test {
         .expect("ok");
         let t1 = Tree(1, 2);
         let t2 = Tree(3, 3);
-        t1.form_square(2, 1).into_iter().all(|t| {
-            t.and_then(|t| {
-                println!("{:?} = {:?}", t, f.map.get(&t));
-                Some(())
-            });
-            true
-        });
-        t1.square_with_tree(&t2).into_iter().all(|t| {
-            t.and_then(|t| {
-                println!("{:?} = {:?}", t, f.map.get(&t));
-                Some(())
-            });
-            true
-        });
-        println!("{:?}", f.total_squares(|a, b| b.0 > a.0 && b.1 >= a.1));
+        assert!(
+            t1.form_square(2, 1)
+                .into_iter()
+                .all(|t| t.and_then(|t| f.map.get(&t)).is_some())
+        );
+        assert!(
+            t1.square_with_tree(&t2)
+                .into_iter()
+                .all(|t| t.and_then(|t| f.map.get(&t)).is_some())
+        );
+        assert_eq!(6, f.total_squares(|a, b| b.0 > a.0 && b.1 >= a.1));
     }
 
     #[test]
