@@ -21,16 +21,7 @@ src/
     │   ├── README.md
     │   ├── input.txt
     │   └── sample.txt
-    ├── day2/
-    │   ├── main.rs
-    │   ├── README.md
-    │   ├── input.txt
-    │   └── sample.txt
-    └── day3/
-        ├── main.rs
-        ├── README.md
-        ├── input.txt
-        └── sample.*.txt
+    ...
 ```
 
 Each day folder contains:
