@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeSet, HashSet},
+    collections::HashSet,
     fmt::{Debug, Write},
     str::FromStr,
 };
@@ -7,14 +7,18 @@ use std::{
 fn main() {
     let input = std::fs::read_to_string("src/bin/day3/input.txt").expect("Ops!");
     let f: Forest = Forest::from_str(&input).expect("Ops!");
-    let non_rotating = |a: &Tree, b: &Tree| b.0 > a.0 && b.1 == a.1;
-    let rotating = |a: &Tree, b: &Tree| b.0 > a.0 && b.1 >= a.1;
+    let orthogonal = |a: &Tree, b: &Tree| b.0 > a.0 && b.1 == a.1;
+    let inclined = |a: &Tree, b: &Tree| b.0 > a.0 && b.1 > a.1;
 
-    println!("Squares: {} ", f.total_squares(non_rotating));
-    println!("Squares: {} ", f.total_squares(rotating));
+    let part1 = f.total_squares(orthogonal);
+    let part2 = f.total_squares(inclined);
+    println!("Squares: {} ", part1);
+    assert_eq!(part1, 277);
+    println!("Squares: {} ", part1 + part2);
+    assert_eq!(part1 + part2, 1103);
 }
 
-#[derive(Debug, Hash, PartialEq, PartialOrd, Ord, Eq, Clone, Copy)]
+#[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
 struct Tree(usize, usize);
 
 impl Tree {
@@ -26,17 +30,13 @@ impl Tree {
         }
         Some(Tree(x as usize, y as usize))
     }
-    fn form_square(&self, side: isize, offset: isize) -> impl Iterator<Item = Option<Tree>> {
+    fn square_corners(&self, t: &Tree) -> impl Iterator<Item = Option<Tree>> {
+        let (side, offset) = ((t.0 - self.0) as isize, (t.1 - self.1) as isize);
         [
             self.displace(side - offset, side + offset),
             self.displace(-offset, side),
-            self.displace(side, offset),
-            self.displace(0, 0),
         ]
         .into_iter()
-    }
-    fn square_with_tree(&self, t: &Tree) -> impl Iterator<Item = Option<Tree>> {
-        self.form_square((t.0 - self.0) as isize, (t.1 - self.1) as isize)
     }
 }
 
@@ -58,7 +58,7 @@ impl Forest {
                     .iter()
                     .filter(|t2| cmp(t1, t2))
                     .filter(|t2| {
-                        t1.square_with_tree(t2)
+                        t1.square_corners(t2)
                             .into_iter()
                             .all(|t| t.and_then(|t| self.map.get(&t)).is_some())
                     })
@@ -141,16 +141,11 @@ mod test {
         let t1 = Tree(1, 2);
         let t2 = Tree(3, 3);
         assert!(
-            t1.form_square(2, 1)
+            t1.square_corners(&t2)
                 .into_iter()
                 .all(|t| t.and_then(|t| f.map.get(&t)).is_some())
         );
-        assert!(
-            t1.square_with_tree(&t2)
-                .into_iter()
-                .all(|t| t.and_then(|t| f.map.get(&t)).is_some())
-        );
-        assert_eq!(6, f.total_squares(|a, b| b.0 > a.0 && b.1 >= a.1));
+        assert_eq!(6, f.total_squares(|a, b| b.0 > a.0 && b.1 > a.1));
     }
 
     #[test]
